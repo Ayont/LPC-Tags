@@ -1,0 +1,164 @@
+plugins {
+    id 'java'
+}
+
+group = 'de.ayont'
+version = project.findProperty('project_version') ?: '1.0.0'
+
+// ─── Single universal jar (zero shaded dependencies) ──────────────────────────
+// LPC Tags compiles ONCE against Paper 1.21 / Adventure 4 / Java 21 (api-version 1.21)
+// and that same lightweight bytecode runs on Paper, Purpur & Folia 1.21.x – 26.4.x:
+//
+//   * api-version 1.21 is accepted by Paper & Folia 26.x.
+//   * Java 21 bytecode runs on Java 25.
+//   * crossCompatTest proves Adventure 4 -> Adventure 5 binary compatibility (Paper 26.x).
+//   * legacyCompatTest proves compatibility with Adventure 4.17 (Paper 1.21 – 1.21.3).
+//   * modernApiCompile proves all Bukkit/Paper calls still compile cleanly against Paper 26.4.x.
+final def PAPER = '1.21.11-R0.1-SNAPSHOT'
+final def PAPER_MODERN = '26.4.1.build.88-beta'
+final def ADVENTURE = '4.26.1'
+final def ADVENTURE_NEXT = '5.2.0'
+final def ADVENTURE_OLDEST = '4.17.0'
+final def TARGET_JAVA = 21
+final def MODERN_JAVA = 25
+final def API_VERSION = '1.21'
+final def SUPPORTED_MC = '1.21.x–26.4.x'
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'papermc-repo'
+        url = 'https://repo.papermc.io/repository/maven-public/'
+    }
+    maven {
+        name = 'placeholderapi'
+        url = 'https://repo.extendedclip.com/content/repositories/placeholderapi/'
+    }
+}
+
+configurations {
+    crossCompatTestRuntimeOnly {
+        canBeConsumed = false
+        canBeResolved = true
+    }
+    legacyCompatTestRuntimeOnly {
+        canBeConsumed = false
+        canBeResolved = true
+    }
+    modernApiCompileClasspath {
+        canBeConsumed = false
+        canBeResolved = true
+        attributes {
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_API))
+            attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category, Category.LIBRARY))
+            attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
+            attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling, Bundling.EXTERNAL))
+            attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, MODERN_JAVA)
+        }
+    }
+}
+
+dependencies {
+    compileOnly "io.papermc.paper:paper-api:${PAPER}"
+    compileOnly "net.luckperms:api:${luckpermsapi}"
+    compileOnly "me.clip:placeholderapi:${papi}"
+
+    testImplementation "io.papermc.paper:paper-api:${PAPER}"
+    testImplementation "net.luckperms:api:${luckpermsapi}"
+    testImplementation platform("net.kyori:adventure-bom:${ADVENTURE}")
+    testImplementation 'net.kyori:adventure-api'
+    testImplementation 'net.kyori:adventure-text-minimessage'
+    testImplementation 'net.kyori:adventure-text-serializer-plain'
+    testImplementation platform('org.junit:junit-bom:6.1.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    crossCompatTestRuntimeOnly platform("net.kyori:adventure-bom:${ADVENTURE_NEXT}")
+    crossCompatTestRuntimeOnly 'net.kyori:adventure-api'
+    crossCompatTestRuntimeOnly 'net.kyori:adventure-text-minimessage'
+    crossCompatTestRuntimeOnly 'net.kyori:adventure-text-serializer-plain'
+
+    legacyCompatTestRuntimeOnly platform("net.kyori:adventure-bom:${ADVENTURE_OLDEST}")
+    legacyCompatTestRuntimeOnly 'net.kyori:adventure-api'
+    legacyCompatTestRuntimeOnly 'net.kyori:adventure-text-minimessage'
+    legacyCompatTestRuntimeOnly 'net.kyori:adventure-text-serializer-plain'
+
+    modernApiCompileClasspath "io.papermc.paper:paper-api:${PAPER_MODERN}"
+    modernApiCompileClasspath "net.luckperms:api:${luckpermsapi}"
+    modernApiCompileClasspath "me.clip:placeholderapi:${papi}"
+}
+
+test {
+    useJUnitPlatform()
+}
+
+tasks.register('crossCompatTest', Test) {
+    description = 'Runs Adventure-4-compiled tests against an Adventure 5 runtime (Paper 26.x proof).'
+    group = 'verification'
+    useJUnitPlatform()
+    testClassesDirs = sourceSets.test.output.classesDirs
+    def withoutAdventure = sourceSets.test.runtimeClasspath.filter { file ->
+        !(file.name.toLowerCase().contains('adventure'))
+    }
+    classpath = sourceSets.test.output + withoutAdventure + configurations.crossCompatTestRuntimeOnly
+}
+
+tasks.register('legacyCompatTest', Test) {
+    description = 'Runs tests against the oldest supported Adventure runtime (Paper 1.21 – 1.21.3).'
+    group = 'verification'
+    useJUnitPlatform()
+    testClassesDirs = sourceSets.test.output.classesDirs
+    def withoutAdventure = sourceSets.test.runtimeClasspath.filter { file ->
+        !(file.name.toLowerCase().contains('adventure'))
+    }
+    classpath = sourceSets.test.output + withoutAdventure + configurations.legacyCompatTestRuntimeOnly
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(TARGET_JAVA)
+}
+
+tasks.withType(JavaCompile).matching { it.name != 'modernApiCompile' }.configureEach {
+    options.encoding = 'UTF-8'
+    options.release.set(TARGET_JAVA)
+}
+
+tasks.register('modernApiCompile', JavaCompile) {
+    description = 'Compiles plugin sources against Paper 26.4.x API with Java 25.'
+    group = 'verification'
+    source = sourceSets.main.java
+    classpath = configurations.modernApiCompileClasspath
+    destinationDirectory = layout.buildDirectory.dir('modernApiCompile/classes')
+    javaCompiler = javaToolchains.compilerFor {
+        languageVersion = JavaLanguageVersion.of(MODERN_JAVA)
+    }
+    options.encoding = 'UTF-8'
+    options.release.set(MODERN_JAVA)
+    options.compilerArgs.add('-Xlint:removal')
+}
+
+processResources {
+    def props = [
+            version       : version,
+            apiVersion    : API_VERSION,
+            buildTarget   : 'universal',
+            buildMc       : SUPPORTED_MC,
+            buildJava     : TARGET_JAVA,
+            buildAdventure: ADVENTURE
+    ]
+    inputs.properties props
+    filteringCharset = 'UTF-8'
+    filesMatching(['plugin.yml', 'lpctags-build.properties']) {
+        expand props
+    }
+}
+
+jar {
+    archiveFileName.set("LPC-Tags-${project.version}.jar")
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('crossCompatTest')
+    dependsOn tasks.named('legacyCompatTest')
+    dependsOn tasks.named('modernApiCompile')
+}

@@ -1,0 +1,83 @@
+# ┌─────────────────────────────────────────────────────────────────────┐
+# │  LPC Tags — LuckPerms Tablist & Nametags (MiniMessage)              │
+# │  Sister plugin to LPC Minimessage · Paper / Purpur / Folia 1.21–26.4│
+# │  MiniMessage docs: https://docs.advntr.dev/minimessage/             │
+# └─────────────────────────────────────────────────────────────────────┘
+#
+# Works out of the box with your existing LuckPerms prefixes, suffixes and group weights.
+# Both MiniMessage tags (<gradient:#B754F4:#FC00FF>) and legacy codes (&a, §b, &#B754F4) work.
+# PlaceholderAPI (%...%) is automatically supported when installed.
+#
+# Built-in placeholders for tablist & nametag formats:
+#   {prefix}          - highest priority LuckPerms prefix
+#   {suffix}          - highest priority LuckPerms suffix
+#   {prefixes}        - all LuckPerms prefixes, highest priority first
+#   {suffixes}        - all LuckPerms suffixes, highest priority first
+#   {name}            - player's username (safely inserted, never parsed as MiniMessage)
+#   {displayname}     - player's current display name
+#   {group}           - primary LuckPerms group name
+#   {username-color}  - LuckPerms 'username-color' meta value (if set)
+#   {world}           - player's current world name
+#
+# Extra built-in placeholders for header & footer:
+#   {online}          - current online player count
+#   {max_players}     - server max players
+
+tablist:
+  enabled: true
+  # Format rendered for each player in the Tablist.
+  format: "{prefix}<gray>{name}</gray>{suffix}"
+  # Sort players in the Tablist by their LuckPerms primary group weight (highest first).
+  # Uses native Paper Scoreboard teams (requires nametags/scoreboard teams to be active).
+  sort-by-weight: true
+  # Optional periodic refresh for dynamic PlaceholderAPI placeholders inside tablist.format.
+  # 0 = event-driven only (join, world change, LuckPerms rank/meta changes — lowest overhead).
+  refresh-interval-ticks: 0
+
+  # Optional Tablist Header & Footer (disabled by default for zero-config compatibility).
+  header-footer:
+    enabled: false
+    update-interval-ticks: 40
+    header:
+      - ""
+      - "<gradient:#B754F4:#FC00FF><bold>Your Server</bold></gradient>"
+      - "<gray>Welcome, <white>{name}</white>!</gray>"
+      - ""
+    footer:
+      - ""
+      - "<gray>Online: <white>{online}</white><dark_gray>/</dark_gray><white>{max_players}</white></gray>"
+      - ""
+
+nametag:
+  enabled: true
+  # Automatically disable Scoreboard-Team nametags if a conflicting plugin is installed,
+  # preventing flickering/broken scoreboards while keeping Tablist prefixes active.
+  auto-disable-on-conflict: true
+  conflict-plugins:
+    - TAB
+    - NametagEdit
+    - UnlimitedNameTags
+  # Prefix & suffix rendered above a player's head.
+  prefix: "{prefix}"
+  suffix: "{suffix}"
+  # Colour applied to the player's actual name above their head.
+  # Accepts Minecraft colour names (white, gray, gold, red, aqua, ...), legacy codes (&7),
+  # hex values (#B754F4 -> nearest Minecraft colour), or "auto" (derived from prefix).
+  name-color: "white"
+
+# Optional per-group overrides (matched case-insensitively against LuckPerms primary group).
+# Any omitted key falls back to the global setting above.
+groups: {}
+#  admin:
+#    tablist-format: "{prefix}<white>{name}</white>{suffix}"
+#    nametag-prefix: "{prefix}"
+#    nametag-suffix: "{suffix}"
+#    name-color: "white"
+
+# Worlds in which LPC Tags leaves tablist and nametag untouched.
+disabled-worlds: []
+
+# Messages sent by /lpctags commands.
+messages:
+  no-permission: "<dark_gray>[<gradient:#B754F4:#FC00FF>LPC Tags</gradient>] <red>You do not have permission to use this command."
+  reloaded: "<dark_gray>[<gradient:#B754F4:#FC00FF>LPC Tags</gradient>] <green>Configuration reloaded and tags refreshed for <white>{count}</white> online player(s)."

@@ -1,0 +1,19 @@
+name: LPCTags
+version: '${version}'
+main: de.ayont.lpctags.LPCTags
+api-version: '${apiVersion}'
+folia-supported: true
+authors: [Ayont, Veylor-Development]
+depend: [LuckPerms]
+softdepend: [PlaceholderAPI, TAB, NametagEdit, UnlimitedNameTags]
+description: Zero-config LuckPerms tablist prefixes, sorting and nametags with MiniMessage support (Paper, Purpur & Folia 1.21 - 26.4).
+website: https://modrinth.com/plugin/lpc-tags
+commands:
+  lpctags:
+    description: Manage LPC Tags configuration and view runtime status.
+    usage: "Usage: /lpctags <reload|status|version|help>"
+    aliases: [lpct]
+permissions:
+  lpctags.admin:
+    description: Allows reloading LPC Tags and viewing runtime diagnostics.
+    default: op
